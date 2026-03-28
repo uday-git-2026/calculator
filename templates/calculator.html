@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prisma Calculator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-1: #f0f4ff;
+            --bg-2: #e8eeff;
+            --glass: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(200, 210, 255, 0.6);
+            --shadow: rgba(100, 100, 200, 0.15);
+            --accent-purple: #7c3aed;
+            --accent-blue: #2563eb;
+            --accent-pink: #db2777;
+            --accent-cyan: #0891b2;
+            --btn-num: rgba(255, 255, 255, 0.75);
+            --btn-num-hover: rgba(255, 255, 255, 0.95);
+            --btn-op: rgba(124, 58, 237, 0.12);
+            --btn-op-hover: rgba(124, 58, 237, 0.22);
+            --btn-eq: linear-gradient(135deg, #7c3aed, #2563eb);
+            --text-primary: #1e1b4b;
+            --text-secondary: rgba(30, 27, 75, 0.45);
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 50%, #fdf4ff 100%);
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Animated background blobs */
+        .blob {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(90px);
+            opacity: 0.45;
+            animation: float 8s ease-in-out infinite;
+            pointer-events: none;
+        }
+        .blob-1 {
+            width: 500px; height: 500px;
+            background: radial-gradient(circle, #c4b5fd, #93c5fd);
+            top: -150px; left: -150px;
+            animation-delay: 0s;
+        }
+        .blob-2 {
+            width: 400px; height: 400px;
+            background: radial-gradient(circle, #fbcfe8, #ddd6fe);
+            bottom: -100px; right: -100px;
+            animation-delay: -3s;
+        }
+        .blob-3 {
+            width: 300px; height: 300px;
+            background: radial-gradient(circle, #a5f3fc, #bfdbfe);
+            bottom: 20%; left: 10%;
+            animation-delay: -5s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33%       { transform: translate(30px, -30px) scale(1.05); }
+            66%       { transform: translate(-20px, 20px) scale(0.95); }
+        }
+
+        /* Calculator shell */
+        .calculator-wrap {
+            position: relative;
+            z-index: 10;
+        }
+
+        .calculator {
+            width: 340px;
+            background: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border: 1px solid var(--glass-border);
+            border-radius: 28px;
+            padding: 28px 24px 24px;
+            box-shadow:
+                0 20px 60px rgba(100, 80, 200, 0.15),
+                0 4px 20px rgba(100, 80, 200, 0.08),
+                inset 0 1px 0 rgba(255,255,255,0.9);
+        }
+
+        /* Header */
+        .calc-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .calc-header h1 {
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            background: linear-gradient(90deg, var(--accent-purple), var(--accent-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Display */
+        .display {
+            background: linear-gradient(135deg, rgba(238, 242, 255, 0.9), rgba(245, 243, 255, 0.9));
+            border: 1px solid rgba(196, 181, 253, 0.4);
+            border-radius: 18px;
+            padding: 16px 20px 14px;
+            margin-bottom: 22px;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: flex-end;
+            overflow: hidden;
+            box-shadow: inset 0 2px 8px rgba(124, 58, 237, 0.06);
+        }
+
+        .display-expression {
+            font-size: 13px;
+            color: var(--text-secondary);
+            min-height: 18px;
+            word-break: break-all;
+            text-align: right;
+            transition: opacity 0.2s;
+        }
+
+        .display-main {
+            font-size: 42px;
+            font-weight: 300;
+            color: var(--text-primary);
+            word-break: break-all;
+            text-align: right;
+            line-height: 1.1;
+            transition: all 0.15s ease;
+            margin-top: 4px;
+        }
+
+        .display-main.shrink { font-size: 28px; }
+        .display-main.tiny   { font-size: 20px; }
+
+        /* Button grid */
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        button {
+            all: unset;
+            cursor: pointer;
+            border-radius: 14px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Outfit', sans-serif;
+            font-size: 20px;
+            font-weight: 400;
+            color: var(--text-primary);
+            background: var(--btn-num);
+            border: 1px solid rgba(196, 181, 253, 0.3);
+            transition: background 0.18s, transform 0.1s, box-shadow 0.18s;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(100, 80, 200, 0.07);
+        }
+
+        button::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(255,255,255,0.6), transparent 70%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            border-radius: inherit;
+        }
+        button:hover::after { opacity: 1; }
+
+        button:hover {
+            background: var(--btn-num-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(100, 80, 200, 0.14);
+        }
+        button:active {
+            transform: translateY(1px) scale(0.96);
+            box-shadow: 0 1px 4px rgba(100, 80, 200, 0.1);
+        }
+
+        /* Operator buttons */
+        button.op {
+            background: var(--btn-op);
+            border-color: rgba(124, 58, 237, 0.2);
+            color: #7c3aed;
+            font-weight: 600;
+        }
+        button.op:hover {
+            background: var(--btn-op-hover);
+            box-shadow: 0 6px 24px rgba(124, 58, 237, 0.18);
+        }
+
+        /* Special / utility */
+        button.util {
+            background: rgba(241, 238, 255, 0.8);
+            color: #6d28d9;
+            font-size: 16px;
+            font-weight: 500;
+            border-color: rgba(167, 139, 250, 0.3);
+        }
+        button.util:hover {
+            background: rgba(221, 214, 254, 0.9);
+        }
+
+        /* Equals */
+        button.eq {
+            background: linear-gradient(135deg, #a855f7 0%, #3b82f6 100%);
+            border: none;
+            color: #fff;
+            font-weight: 600;
+            font-size: 24px;
+            box-shadow: 0 4px 20px rgba(168, 85, 247, 0.4);
+        }
+        button.eq:hover {
+            background: linear-gradient(135deg, #c084fc 0%, #60a5fa 100%);
+            box-shadow: 0 8px 32px rgba(168, 85, 247, 0.55);
+            transform: translateY(-2px);
+        }
+        button.eq:active {
+            transform: translateY(1px) scale(0.96);
+            box-shadow: 0 2px 10px rgba(168, 85, 247, 0.35);
+        }
+
+        /* Span 2 columns */
+        button.span2 { grid-column: span 2; }
+
+        /* Clear / delete */
+        button.clear {
+            background: rgba(254, 226, 226, 0.85);
+            border-color: rgba(239, 68, 68, 0.2);
+            color: #dc2626;
+        }
+        button.clear:hover {
+            background: rgba(254, 202, 202, 0.95);
+            box-shadow: 0 6px 24px rgba(239, 68, 68, 0.15);
+        }
+
+        button.delete {
+            background: rgba(255, 237, 213, 0.85);
+            border-color: rgba(245, 158, 11, 0.2);
+            color: #d97706;
+        }
+        button.delete:hover {
+            background: rgba(254, 215, 170, 0.95);
+        }
+
+        /* Zero spans 2 cols */
+        #btn-zero { grid-column: span 2; justify-content: flex-start; padding-left: 26px; }
+
+        /* Ripple animation */
+        @keyframes ripple {
+            0%   { transform: scale(0); opacity: 1; }
+            100% { transform: scale(4); opacity: 0; }
+        }
+        .ripple-effect {
+            position: absolute;
+            border-radius: 50%;
+            width: 60px; height: 60px;
+            background: rgba(124, 58, 237, 0.18);
+            animation: ripple 0.5s linear;
+            pointer-events: none;
+            transform-origin: center;
+        }
+
+        /* Result pop animation */
+        @keyframes pop {
+            0%   { transform: scale(0.9); opacity: 0.6; }
+            60%  { transform: scale(1.04); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .pop { animation: pop 0.25s ease forwards; }
+
+        /* Keyboard hint */
+        .keyboard-hint {
+            text-align: center;
+            margin-top: 16px;
+            font-size: 11px;
+            color: rgba(100, 80, 180, 0.4);
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Ambient blobs -->
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+<div class="blob blob-3"></div>
+
+<div class="calculator-wrap">
+    <div class="calculator">
+        <div class="calc-header"><h1>Prisma Calc</h1></div>
+
+        <div class="display">
+            <div class="display-expression" id="expression"></div>
+            <div class="display-main" id="display">0</div>
+        </div>
+
+        <div class="buttons">
+            <!-- Row 1 -->
+            <button class="util clear" id="btn-clear"   onclick="clearAll(this)">AC</button>
+            <button class="util delete" id="btn-del"    onclick="deleteLast(this)">⌫</button>
+            <button class="util" id="btn-pct"           onclick="percent(this)">%</button>
+            <button class="op"  id="btn-div"            onclick="inputOp('÷', this)">÷</button>
+
+            <!-- Row 2 -->
+            <button id="btn-7" onclick="inputNum('7', this)">7</button>
+            <button id="btn-8" onclick="inputNum('8', this)">8</button>
+            <button id="btn-9" onclick="inputNum('9', this)">9</button>
+            <button class="op" id="btn-mul" onclick="inputOp('×', this)">×</button>
+
+            <!-- Row 3 -->
+            <button id="btn-4" onclick="inputNum('4', this)">4</button>
+            <button id="btn-5" onclick="inputNum('5', this)">5</button>
+            <button id="btn-6" onclick="inputNum('6', this)">6</button>
+            <button class="op" id="btn-sub" onclick="inputOp('−', this)">−</button>
+
+            <!-- Row 4 -->
+            <button id="btn-1" onclick="inputNum('1', this)">1</button>
+            <button id="btn-2" onclick="inputNum('2', this)">2</button>
+            <button id="btn-3" onclick="inputNum('3', this)">3</button>
+            <button class="op" id="btn-add" onclick="inputOp('+', this)">+</button>
+
+            <!-- Row 5 -->
+            <button id="btn-zero"  onclick="inputNum('0', this)">0</button>
+            <button id="btn-dot"   onclick="inputDot(this)">.</button>
+            <button class="eq"     onclick="calculate(this)">=</button>
+        </div>
+    </div>
+    <p class="keyboard-hint">keyboard supported</p>
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
